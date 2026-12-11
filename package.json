@@ -1,0 +1,38 @@
+{
+  "name": "lms-info",
+  "version": "0.4.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "wrangler dev --local --ip 127.0.0.1 --port 8787 --var PUBLIC_ORIGIN:http://127.0.0.1:8787 --var CAMPUS_SOURCE:snapshot",
+    "dev:lms": "wrangler dev --local --ip 127.0.0.1 --port 8787 --var PUBLIC_ORIGIN:http://127.0.0.1:8787",
+    "deploy": "wrangler d1 migrations apply HAL_DB --remote && wrangler deploy",
+    "demo:setup": "node scripts/setup-demo.mjs",
+    "db:local": "wrangler d1 migrations apply HAL_DB --local",
+    "snapshot:import": "node scripts/import-snapshot.mjs",
+    "test": "node --test",
+    "check:worker": "wrangler deploy --dry-run --outdir .wrangler/check"
+  },
+  "cloudflare": {
+    "bindings": {
+      "HAL_DB": { "description": "이 Worker 전용 데이터베이스를 만드세요. 암호화한 LMS 연결을 저장합니다." },
+      "OAUTH_KV": { "description": "이 Worker 전용 KV를 만드세요. 커스텀 MCP 연결의 OAuth 상태를 저장합니다." },
+      "LMS_INFO_OWNER_KEY": { "description": "비밀번호 관리자로 공백 없는 무작위 문자열을 32~128자 생성해 보관하세요. Worker 내부 암호화에 사용합니다." },
+      "LMS_INFO_OWNER_EMAIL": { "description": "본인의 경희대 웹메일 주소(id@khu.ac.kr)를 입력합니다." },
+      "LMS_INFO_ACCESS_ISSUER": { "description": "배포 후 Cloudflare Access의 OIDC 앱에서 제공하는 Issuer를 등록합니다." },
+      "LMS_INFO_ACCESS_SECRET": { "description": "배포 후 Cloudflare Access의 OIDC 앱에서 생성된 Client secret을 Worker에 등록합니다." }
+    }
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.3.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "jose": "6.2.18",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "4.168.0"
+  }
+}

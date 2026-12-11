@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+.env*
+.dev-session
+data/
+*.private.json
+wrangler.production.toml
+.DS_Store
+.claude/

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-11-26T00:00:00+09:00",
+  "termId": "2026-2-demo",
+  "course": { "sourceId": "demo-101", "title": "합성 데이터 · 캠퍼스 세미나" },
+  "coverage": "complete",
+  "events": [
+    {
+      "id": "class-01", "title": "세미나 수업", "kind": "class",
+      "startAt": "2026-11-26T13:00:00+09:00", "endAt": "2026-11-26T14:30:00+09:00",
+      "source": "syllabus", "confirmed": true
+    },
+    {
+      "id": "study-01", "title": "개인 복습 시간", "kind": "study",
+      "startAt": "2026-11-26T14:00:00+09:00", "endAt": "2026-11-26T15:00:00+09:00",
+      "source": "personal", "confirmed": true
+    },
+    {
+      "id": "exam-01", "title": "시험 후보 일정", "kind": "exam",
+      "startAt": "2026-12-01T09:00:00+09:00", "endAt": "2026-12-01T11:00:00+09:00",
+      "source": "syllabus", "confirmed": false
+    }
+  ],
+  "assignments": [
+    { "sourceId": "a-31", "title": "사례 분석 제출", "dueAt": "2026-11-27T23:59:00+09:00", "submitted": "no" },
+    { "sourceId": "a-22", "title": "지난 주 토론 메모", "dueAt": "2026-11-25T21:00:00+09:00", "submitted": "no" },
+    { "sourceId": "a-34", "title": "실습 설계", "dueAt": null, "submitted": "unknown" }
+  ],
+  "personalTasks": [
+    { "id": "t-1", "title": "사례 분석 초안 검토", "dueAt": "2026-11-26T21:00:00+09:00", "state": "todo", "assignmentSourceId": "a-31" }
+  ]
+}
