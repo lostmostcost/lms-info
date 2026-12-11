@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "wrangler dev --local --ip 127.0.0.1 --port 8787 --var PUBLIC_ORIGIN:http://127.0.0.1:8787 --var CAMPUS_SOURCE:snapshot",
     "dev:lms": "wrangler dev --local --ip 127.0.0.1 --port 8787 --var PUBLIC_ORIGIN:http://127.0.0.1:8787",
-    "deploy": "wrangler d1 migrations apply HAL_DB --remote && wrangler deploy",
+    "deploy": "wrangler deploy && wrangler d1 migrations apply HAL_DB --remote",
     "demo:setup": "node scripts/setup-demo.mjs",
     "db:local": "wrangler d1 migrations apply HAL_DB --local",
     "snapshot:import": "node scripts/import-snapshot.mjs",

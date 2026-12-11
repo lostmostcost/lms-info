@@ -5,6 +5,7 @@ compatibility_flags = ["global_fetch_strictly_public"]
 workers_dev = true
 preview_urls = false
 send_metrics = false
+keep_vars = true
 
 [vars]
 CAMPUS_SOURCE = "lms"
@@ -12,8 +13,6 @@ CAMPUS_SOURCE = "lms"
 [[d1_databases]]
 binding = "HAL_DB"
 database_name = "lms-info"
-database_id = "00000000-0000-0000-0000-000000000000"
 
 [[kv_namespaces]]
 binding = "OAUTH_KV"
-id = "00000000000000000000000000000000"

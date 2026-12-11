@@ -27,6 +27,8 @@ GitHub 계정, Cloudflare 계정, 경희대 웹메일과 통합 로그인 계정
 4. Worker 홈에서 **학교 이메일로 인증하기**를 눌러 메일에 도착한 코드를 Cloudflare Access 화면에 입력합니다. Worker에 돌아오면 경희대 통합 로그인 아이디와 비밀번호를 등록합니다.
 5. **이캠퍼스 계정 설정**에서 같은 경희대 이메일이 확인된 상태인지 확인한 뒤 **승인된 통합 → 새 액세스 토큰**에서 발급해 Worker에 등록합니다. Worker는 토큰의 Canvas 프로필에서 학교 로그인 ID 또는 SIS ID를 대조하고, 해당 계정의 확인된 이메일 주소도 확인합니다. 두 값이 맞으면 **MCP 서버 주소**가 표시됩니다.
 
+이미 저장소가 있다면 Cloudflare의 **Import a repository**로 연결하고 **Deploy command**에 `pnpm run deploy`를 입력합니다. 첫 배포에서 D1·KV를 만들고 이어서 데이터베이스 마이그레이션을 적용합니다.
+
 ## ChatGPT 또는 Claude에 연결하기
 
 - **Claude**에서 **Customize → Connectors**의 커스텀 커넥터 추가 기능을 열고 이름에 `lms-info`, 주소에 복사한 `https://…/mcp`를 넣습니다. 무료 계정은 커스텀 커넥터 하나를 연결할 수 있습니다. [Claude 연결 안내](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
