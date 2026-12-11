@@ -99,13 +99,32 @@ export async function assertCanvasOwner(config, access, fetcher = fetch) {
 }
 
 const loginId = (value) => typeof value === "string" ? value.trim().toLowerCase().replace(/@khu\.ac\.kr$/, "") : "";
-const accountMismatch = () => new CanvasError("CANVAS_ACCOUNT", "Canvas 토큰을 발급한 계정의 학교 로그인 ID와 인증된 경희대 이메일을 확인하세요.");
+const loginIdMismatch = () => new CanvasError("CANVAS_ACCOUNT", "Canvas 계정의 로그인 ID(login_id·sis_user_id)가 저장한 학교 로그인 아이디와 일치하지 않습니다.");
+const emailMismatch = () => new CanvasError("CANVAS_ACCOUNT", "이캠퍼스(Canvas) 계정 설정의 연락 방법(이메일)에 확인 완료된 경희대 이메일(@khu.ac.kr)이 등록되어 있지 않습니다.");
 
-export async function verifyCanvasIdentity(access, { schoolId, email }, fetcher = fetch) {
+function sessionMatchesProfile(claims, canvasUserId, profile) {
+  if (!claims || typeof claims !== "object") return false;
+  const nested = claims.user && typeof claims.user === "object" ? claims.user : {};
+  const numericCandidates = [
+    claims.user_id, claims.lms_user_id, claims.canvas_user_id, claims.custom_canvas_user_id, claims.uid, claims.sub,
+    nested.id, nested.user_id, nested.lms_user_id,
+  ];
+  if (numericCandidates.some((value) => canvasId.safeParse(value).data === canvasUserId)) return true;
+  const profileLogins = [profile.login_id, profile.sis_user_id].map(loginId).filter(Boolean);
+  if (!profileLogins.length) return false;
+  const loginCandidates = [
+    claims.user_login, claims.login_id, claims.sis_user_id, claims.user_code, claims.custom_canvas_user_login_id,
+    nested.login_id, nested.user_login, nested.sis_user_id,
+  ].map(loginId).filter(Boolean);
+  return loginCandidates.some((value) => profileLogins.includes(value));
+}
+
+export async function verifyCanvasIdentity(access, { schoolId, email, sessionClaims }, fetcher = fetch) {
   const { data: profile } = await getCanvas(new URL("/api/v1/users/self/profile", canvasOrigin), access, fetcher);
   const canvasUserId = validated(canvasId, profile?.id);
   const owner = loginId(schoolId);
-  if (!owner || ![profile.login_id, profile.sis_user_id].some((value) => loginId(value) === owner)) throw accountMismatch();
+  const directMatch = Boolean(owner && [profile.login_id, profile.sis_user_id].some((value) => loginId(value) === owner));
+  if (!directMatch && !sessionMatchesProfile(sessionClaims, canvasUserId, profile)) throw loginIdMismatch();
 
   const first = new URL("/api/v1/users/self/communication_channels?per_page=100", canvasOrigin);
   const seen = new Set();
@@ -120,7 +139,7 @@ export async function verifyCanvasIdentity(access, { schoolId, email }, fetcher 
     if (found) return canvasUserId;
     url = nextPage(result.link, first);
   }
-  throw accountMismatch();
+  throw emailMismatch();
 }
 
 function nextPage(link, initial) {

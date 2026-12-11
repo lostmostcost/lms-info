@@ -7,5 +7,6 @@ node_modules/
 data/
 *.private.json
 wrangler.production.toml
+wrangler.local.toml
 .DS_Store
 .claude/

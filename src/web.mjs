@@ -39,12 +39,16 @@ export function loginPage({ consent, invalid = false, owner = false } = {}) {
     + actions + '</form>', invalid ? 403 : 200, extra);
 }
 
-export function emailLoginPage({ next = "/", message, cookie, status = 200 } = {}) {
+export function emailLoginPage({ next = "/", message, cookie, status = 200, accessOrigin } = {}) {
+  const extra = {
+    ...(cookie ? { "Set-Cookie": cookie } : {}),
+    ...(accessOrigin ? { "Content-Security-Policy": headers["Content-Security-Policy"].replace("form-action 'self';", "form-action 'self' " + accessOrigin + ";") } : {}),
+  };
   return page("경희대 이메일 인증", '<h1>경희대 이메일 인증</h1>'
     + (message ? '<p class="notice" role="alert">' + escape(message) + '</p>' : '')
     + '<p>Cloudflare Access에 등록한 경희대 이메일 주소(@khu.ac.kr)를 입력하면 인증 코드를 받을 수 있습니다.</p>'
     + '<form method="post" action="/login/start"><input type="hidden" name="next" value="' + escape(next)
-    + '"><button>학교 이메일로 인증하기</button></form>', status, cookie ? { "Set-Cookie": cookie } : {});
+    + '"><button>학교 이메일로 인증하기</button></form>', status, extra);
 }
 
 const times = new Intl.DateTimeFormat("ko-KR", {
@@ -153,10 +157,14 @@ export function lmsSetupRequiredPage() {
     + '<p>두 인증을 저장한 뒤 클라이언트에서 다시 연결하세요.</p>', 409);
 }
 
-export function workerSetupPage(callback) {
+export function workerSetupPage(callback, checks = []) {
+  const checklist = checks.length ? '<section><h2>초기 설정 상태</h2><ul>'
+    + checks.map((item) => '<li><code>' + escape(item.name) + '</code>: <strong>' + escape(item.detail) + '</strong></li>').join("")
+    + '</ul><p class="muted">4개 항목이 모두 설정되면 이 페이지를 새로고침했을 때 경희대 이메일 로그인 화면으로 이동합니다. 그전까지는 ChatGPT·Claude에 연결할 수 없습니다.</p></section>' : '';
   return page("Worker 설정 확인", '<h1>lms-info 배포 설정</h1>'
-    + '<p>Cloudflare Zero Trust에 이메일 일회용 PIN을 사용하는 OIDC 앱을 만든 뒤 Worker의 Variables and Secrets에서 초기 설정을 완료하세요.</p>'
+    + '<p>Cloudflare Zero Trust에 이메일 일회용 PIN을 사용하는 Generic OIDC SaaS 앱을 만든 뒤 Worker의 Variables and Secrets에서 초기 설정을 완료하세요.</p>'
     + '<label>OIDC 콜백 주소<input type="url" readonly value="' + escape(callback) + '"></label>'
+    + checklist
     + '<p><a href="https://github.com/lostmostcost/lms-info#브라우저에서-설치하기">브라우저 설치 안내</a></p>', 503);
 }
 

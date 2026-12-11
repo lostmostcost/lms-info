@@ -7,22 +7,24 @@ const cookieName = "lms_info_session";
 
 export const browserInstall = (env) => env.CAMPUS_SOURCE === "lms" && env.LMS_INFO_OWNER_KEY !== undefined;
 const ownerKeyPattern = /^[!-~]{32,128}$/;
+export const ownerKey = (env) => typeof env.LMS_INFO_OWNER_KEY === "string" ? env.LMS_INFO_OWNER_KEY.trim() : "";
 
 export async function loginKeyMatches(env, received) {
   return !browserInstall(env) && sameSecret(env.READ_KEY, received);
 }
 
 export async function withOwnerKeys(env) {
-  if (!browserInstall(env) || !ownerKeyPattern.test(env.LMS_INFO_OWNER_KEY)) return env;
+  const key = ownerKey(env);
+  if (!browserInstall(env) || !ownerKeyPattern.test(key)) return env;
   const [readKey, vaultKey] = await Promise.all([
-    sign(env.LMS_INFO_OWNER_KEY, JSON.stringify(["lms-info:web-and-oauth:v2", env.VERIFIED_OWNER_EMAIL, env.LMS_INFO_ACCESS_ISSUER])),
-    sign(env.LMS_INFO_OWNER_KEY, "lms-info:credential-encryption:v1"),
+    sign(key, JSON.stringify(["lms-info:web-and-oauth:v2", env.VERIFIED_OWNER_EMAIL, env.LMS_INFO_ACCESS_ISSUER])),
+    sign(key, "lms-info:credential-encryption:v1"),
   ]);
-  return { ...env, READ_KEY: readKey, LMS_VAULT_KEY: vaultKey };
+  return { ...env, LMS_INFO_OWNER_KEY: key, READ_KEY: readKey, LMS_VAULT_KEY: vaultKey };
 }
 
 export function configured(env) {
-  if (browserInstall(env)) return ownerKeyPattern.test(env.LMS_INFO_OWNER_KEY);
+  if (browserInstall(env)) return ownerKeyPattern.test(ownerKey(env));
   return /^[a-f0-9]{64}$/.test(env.READ_KEY ?? "") && /^[a-f0-9]{64}$/.test(env.IMPORT_KEY ?? "") && env.READ_KEY !== env.IMPORT_KEY;
 }
 

@@ -125,13 +125,25 @@ export async function schoolFetch(jar, target, init = {}, fetcher = fetch) {
   }
 }
 
+/** Decoded JWT payload object, or null when the token is not a readable JWT. */
+export function tokenPayload(token) {
+  if (typeof token !== "string") return null;
+  try {
+    const part = token.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/");
+    if (!part) return null;
+    const binary = atob(part + "=".repeat((4 - (part.length % 4)) % 4));
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const decoded = JSON.parse(new TextDecoder().decode(bytes));
+    return decoded && typeof decoded === "object" && !Array.isArray(decoded) ? decoded : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The token's own expiry, in milliseconds. */
 export function tokenExpiry(token, now = Date.now()) {
-  try {
-    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const { exp } = JSON.parse(atob(part + "=".repeat((4 - (part.length % 4)) % 4)));
-    if (typeof exp === "number" && Number.isFinite(exp)) return exp * 1000;
-  } catch { /* not a JWT we can read */ }
+  const exp = tokenPayload(token)?.exp;
+  if (typeof exp === "number" && Number.isFinite(exp)) return exp * 1000;
   return now + fallbackLifetime;
 }
 

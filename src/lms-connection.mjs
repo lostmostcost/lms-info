@@ -4,7 +4,7 @@ import { assertCanvasOwner, CanvasError, canvasOrigin, verifyCanvasIdentity } fr
 import { emailLoginLocation } from "./email-auth.mjs";
 import { form, sameSecret } from "./form-auth.mjs";
 import { redirect, text } from "./http.mjs";
-import { CookieJar, schoolLogin } from "./khu-login.mjs";
+import { CookieJar, schoolLogin, tokenPayload } from "./khu-login.mjs";
 import { LmsClient, LmsError } from "./lms.mjs";
 import { lmsSetupPage } from "./web.mjs";
 
@@ -259,8 +259,10 @@ export async function lmsConnection(request, env, fetcher = fetch) {
       const row = await readRow(db);
       const school = await storedValue(config, "school", row?.sealed_school);
       if (!school || row.school_rejected) return done("학교 계정을 먼저 확인하고 저장하세요.", 409);
+      const session = await storedValue(config, "session:" + row.generation, row?.sealed_session);
+      const sessionClaims = tokenPayload(session?.token);
       let canvasUserId;
-      try { canvasUserId = await verifyCanvasIdentity(token, { schoolId: school.schoolId, email: env.VERIFIED_OWNER_EMAIL }, fetcher); }
+      try { canvasUserId = await verifyCanvasIdentity(token, { schoolId: school.schoolId, email: env.VERIFIED_OWNER_EMAIL, sessionClaims }, fetcher); }
       catch (error) {
         if (!(error instanceof CanvasError)) throw error;
         if (error.code === "CANVAS_ACCOUNT") return done(error.message + " 일치하지 않은 토큰은 저장하지 않았습니다.", 403);

@@ -1,3 +1,9 @@
-# Set a unique, random 32–128 character value without spaces.
+# Set a unique, random 32-128 character value without spaces (e.g. `openssl rand -hex 32`).
 LMS_INFO_OWNER_KEY=
+# Your Kyung Hee University email address (id@khu.ac.kr) allowed in the Cloudflare Access policy.
 LMS_INFO_OWNER_EMAIL=
+# Cloudflare Access Generic OIDC SaaS app Issuer URL:
+# https://<team-name>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<client-id>
+LMS_INFO_ACCESS_ISSUER=
+# Cloudflare Access Generic OIDC SaaS app Client secret.
+LMS_INFO_ACCESS_SECRET=

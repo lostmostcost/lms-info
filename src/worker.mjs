@@ -5,7 +5,7 @@ import { browserInstall, configured, grantVersion, logout, webAuthorized, webLog
 import { CanvasError } from "./canvas.mjs";
 import { campusRecord, canvasConnection } from "./canvas-connection.mjs";
 import { briefing, range, snapshotSchema } from "./campus.mjs";
-import { accessConfig, emailLogin } from "./email-auth.mjs";
+import { accessConfig, emailLogin, setupChecks } from "./email-auth.mjs";
 import { headers, json, readBody, redirect, RequestError, text } from "./http.mjs";
 import { LmsError } from "./lms.mjs";
 import { lmsConnection, lmsGrant, lmsReady } from "./lms-connection.mjs";
@@ -99,10 +99,13 @@ export default {
     const identity = owner ? accessConfig(bindings) : null;
     if (!configured(bindings) || (owner && !identity)) {
       return request.method === "GET" && url.pathname === "/" && bindings.CAMPUS_SOURCE === "lms"
-        ? workerSetupPage(origin + "/login/callback") : text("Service setup is incomplete.", 503);
+        ? workerSetupPage(origin + "/login/callback", setupChecks(bindings)) : text("Service setup is incomplete.", 503);
     }
     try {
-      const env = await withOwnerKeys({ ...bindings, PUBLIC_ORIGIN: publicOrigin, VERIFIED_OWNER_EMAIL: identity?.email });
+      const env = await withOwnerKeys({
+        ...bindings, PUBLIC_ORIGIN: publicOrigin, VERIFIED_OWNER_EMAIL: identity?.email,
+        ...(identity ? { LMS_INFO_ACCESS_ISSUER: identity.issuer } : {}),
+      });
       const oauth = new OAuthProvider({
         apiRoute: "/mcp",
         apiHandler: mcp,

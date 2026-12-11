@@ -15,7 +15,7 @@ const origin = "https://hal.example";
 const env = { PUBLIC_ORIGIN: origin, CAMPUS_SOURCE: "lms", LMS_VAULT_KEY: "e".repeat(64), READ_KEY: "b".repeat(64), IMPORT_KEY: "c".repeat(64) };
 const now = Date.now();
 const iso = (offsetDays) => new Date(now + offsetDays * 86_400_000).toISOString();
-const jwt = (exp) => ["e30", Buffer.from(JSON.stringify({ exp })).toString("base64url"), "sig"].join(".");
+const jwt = (exp, extra = {}) => ["e30", Buffer.from(JSON.stringify({ exp, ...extra })).toString("base64url"), "sig"].join(".");
 
 const modules = [{
   title: "3주차",
@@ -47,7 +47,8 @@ const notices = [
 
 /** The school SSO, LearningX and Canvas as far as the Worker sees them. */
 function fakeKhu({
-  password = "pw-correct", canvasToken = "1234~fixture-token-abcdef", lifetime = 7200, learningxRefuses = 0,
+  schoolId = "2026000001", password = "pw-correct", canvasToken = "1234~fixture-token-abcdef", lifetime = 7200, learningxRefuses = 0,
+  tokenClaims = {},
   canvasProfile = { id: 17, login_id: "2026000001" },
   canvasChannels = [{ type: "email", address: "student@khu.ac.kr", workflow_state: "active", user_id: 17 }],
 } = {}) {
@@ -71,13 +72,13 @@ function fakeKhu({
       assert.match(cookie, /xn_sso_csrf_token_for_this_login=csrf-1/);
       const body = new URLSearchParams(String(init.body));
       assert.equal(body.get("csrf_token"), "csrf-1");
-      if (body.get("login_user_id") !== "2026000001" || body.get("login_user_password") !== password) return new Response("<script>alert('로그인 오류')</script>");
+      if (body.get("login_user_id") !== schoolId || body.get("login_user_password") !== password) return new Response("<script>alert('로그인 오류')</script>");
       return new Response('<iframe src="https://khcanvas.khu.ac.kr/learningx/login/from_cc?result=ok-1&amp;n=2"></iframe>');
     }
     if (url.host === "khcanvas.khu.ac.kr" && url.pathname === "/learningx/login/from_cc") {
       assert.equal(url.searchParams.get("n"), "2");
       issued += 1;
-      const token = jwt(Math.floor(Date.now() / 1000) + lifetime) + issued;
+      const token = jwt(Math.floor(Date.now() / 1000) + lifetime, tokenClaims) + issued;
       return new Response(null, { status: 302, headers: [["Location", "/learningx/"], ["Set-Cookie", "xn_api_token=" + token + "; path=/; secure"], ["Set-Cookie", "evil=1; Domain=example.com; path=/"]] });
     }
     if (url.host === "khcanvas.khu.ac.kr" && url.pathname === "/learningx/") return new Response("ok");
@@ -184,6 +185,34 @@ test("browser install requires a verified Canvas owner and protects connection c
 
     assert.equal((await setup({ action: "clear_token" }, cookie)).status, 200);
     assert.equal(await lmsReady(config), false);
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("browser install matches KHU portal SSO login against Canvas student number via LearningX JWT", async () => {
+  const { sqlite, db } = localDb();
+  const khu = fakeKhu({
+    schoolId: "portal-id",
+    tokenClaims: { user_id: "17", user_login: "2026000001", user_name: "홍길동" },
+    canvasProfile: { id: 17, login_id: "2026000001", sis_user_id: "2026000001" },
+  });
+  const config = await withOwnerKeys({
+    ...env, HAL_DB: db, LMS_INFO_OWNER_KEY: "local-browser-install-test-owner-key!", VERIFIED_OWNER_EMAIL: "student@khu.ac.kr",
+  });
+  const setup = (fields, cookie, upstream = khu.fetcher) => lmsConnection(new Request(origin + "/lms/connect", {
+    method: "POST", headers: { Origin: origin, Cookie: cookie }, body: new URLSearchParams(fields),
+  }), config, upstream);
+  try {
+    const cookie = (await startWebSession(new Request(origin + "/login/callback"), config, "/lms/connect")).headers.get("Set-Cookie").split(";")[0];
+    assert.equal((await setup({ action: "school", school_id: "portal-id", password: "pw-correct" }, cookie)).status, 200);
+    const otherUser = fakeKhu({
+      canvasProfile: { id: 18, login_id: "2026000002" },
+      canvasChannels: [{ type: "email", address: "student@khu.ac.kr", workflow_state: "active", user_id: 18 }],
+    });
+    assert.equal((await setup({ action: "token", canvas_token: "1234~fixture-token-abcdef" }, cookie, otherUser.fetcher)).status, 403);
+    assert.equal((await setup({ action: "token", canvas_token: "1234~fixture-token-abcdef" }, cookie)).status, 200);
+    assert.equal(await lmsReady(config), true);
   } finally {
     sqlite.close();
   }
